@@ -1,3 +1,190 @@
-https://myzjfwuycssdnblntgkq.supabase.co
-sb_publishable_DcmqnCrFjgFLOR3GMzRiUA_1_Dk1j2e
-Q75377388@ybl
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Online Point - Smart Print</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f4f6f9; margin: 0; padding: 16px; }
+    .box { max-width: 780px; margin: 0 auto; background: #fff; padding: 20px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+    button { padding: 10px 14px; border: 0; border-radius: 8px; cursor: pointer; background: #0f766e; color: #fff; font-weight: 600; }
+    button.sec { background: #334155; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    label { display: block; font-size: 14px; margin-top: 10px; font-weight: 600; }
+    input, select { width: 100%; padding: 9px; margin-top: 4px; border: 1px solid #cbd5e1; border-radius: 8px; box-sizing: border-box; }
+    .card { border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; margin-top: 10px; background: #f8fafc; }
+    .hidden { display: none; }
+    @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<div class="box">
+  <h2>Online Point — Smart Print</h2>
+  <div class="tabs">
+    <button id="tabCustomer" type="button">কাস্টমার পোর্টাল</button>
+    <button id="tabAdmin" type="button" class="sec">দোকানদার ড্যাশবোর্ড</button>
+  </div>
+
+  <!-- CUSTOMER -->
+  <div id="customerView">
+    <div class="card">
+      <strong>PhonePe UPI পেমেন্ট:</strong> <span id="upiDisplay"></span><br/>
+      <small>টাকা পাঠিয়ে UTR/শেষ ৪ ডিজিট নিচে দিন (ভুয়া পেমেন্ট এড়াতে আপনি নিজে চেক করে অ্যাপ্রুভ করবেন)।</small>
+    </div>
+
+    <label>আপনার নাম</label>
+    <input id="custName" placeholder="যেমন: রাহুল" />
+
+    <label>ফাইল (PDF / JPG / PNG, সর্বোচ্চ 15 MB)</label>
+    <input id="fileInput" type="file" accept=".pdf,image/jpeg,image/png" />
+
+    <div class="grid">
+      <div>
+        <label>পৃষ্ঠা সংখ্যা (Pages)</label>
+        <input id="pages" type="number" min="1" value="1" />
+      </div>
+      <div>
+        <label>কপি সংখ্যা (Copies)</label>
+        <input id="copies" type="number" min="1" value="1" />
+      </div>
+    </div>
+
+    <div class="grid">
+      <div>
+        <label>কালার / সাদা-কালো</label>
+        <select id="colorMode">
+          <option value="bw">সাদা-কালো (₹2/পৃষ্ঠা)</option>
+          <option value="color">কালার (₹10/পৃষ্ঠা)</option>
+        </select>
+      </div>
+      <div>
+        <label>UPI UTR / নোট</label>
+        <input id="utr" placeholder="শেষ ৪ ডিজিট বা রেফারেন্স" />
+      </div>
+    </div>
+
+    <p><strong>মোট টাকা: ₹<span id="totalAmount">2</span></strong></p>
+    <button id="submitOrderBtn" type="button">আপলোড ও অর্ডার পাঠান</button>
+    <p id="custMsg"></p>
+  </div>
+
+  <!-- ADMIN -->
+  <div id="adminView" class="hidden">
+    <label>দোকানদার PIN</label>
+    <input id="adminPin" type="password" placeholder="PIN দিন (ডিফল্ট: 1234)" />
+    <button id="unlockBtn" type="button" style="margin-top:8px;">ড্যাশবোর্ড খুলুন</button>
+    <div id="ordersList" style="margin-top:14px;"></div>
+  </div>
+</div>
+
+<script type="module">
+  import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+  const SUPABASE_URL = 'https://myzjfwuycssdnblntgkq.supabase.co';
+  const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_DcmqnCrFjgFLOR3GMzR1UA_1_Dk1j2e';
+  const BUCKET_NAME = 'print-files';
+  const PHONEPE_UPI_ID = 'q75377388@ybl';
+  const ADMIN_PIN = '1234';
+
+  const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+  document.getElementById('upiDisplay').textContent = PHONEPE_UPI_ID;
+
+  const RATE = { bw: 2, color: 10 };
+  const calcTotal = () => {
+    const p = Math.max(1, Number(document.getElementById('pages').value || 1));
+    const c = Math.max(1, Number(document.getElementById('copies').value || 1));
+    const mode = document.getElementById('colorMode').value;
+    const total = p * c * RATE[mode];
+    document.getElementById('totalAmount').textContent = total;
+    return total;
+  };
+  ['pages', 'copies', 'colorMode'].forEach(id => document.getElementById(id).addEventListener('input', calcTotal));
+
+  const customerView = document.getElementById('customerView');
+  const adminView = document.getElementById('adminView');
+  document.getElementById('tabCustomer').onclick = () => { customerView.classList.remove('hidden'); adminView.classList.add('hidden'); };
+  document.getElementById('tabAdmin').onclick = () => { adminView.classList.remove('hidden'); customerView.classList.add('hidden'); };
+
+  document.getElementById('submitOrderBtn').onclick = async () => {
+    const msg = document.getElementById('custMsg');
+    const file = document.getElementById('fileInput').files[0];
+    if (!file) { msg.textContent = 'আগে একটি PDF বা ছবি সিলেক্ট করুন।'; return; }
+    if (file.size > 15 * 1024 * 1024) { msg.textContent = 'ফাইল 15 MB-এর বেশি হতে পারবে না।'; return; }
+
+    msg.textContent = 'আপলোড হচ্ছে...';
+    const tokenNo = 'OP-' + Math.floor(1000 + Math.random() * 9000);
+    const safeName = `${Date.now()}_${file.name.replace(/[^\w.-]/g, '_')}`;
+    const filePath = `tokens/${tokenNo}/${safeName}`;
+
+    const { error: upErr } = await supabase.storage.from(BUCKET_NAME).upload(filePath, file);
+    if (upErr) { msg.textContent = 'আপলোড এরর: ' + upErr.message; return; }
+
+    const amount = calcTotal();
+    const { error: dbErr } = await supabase.from('print_orders').insert([{
+      token_no: tokenNo,
+      customer_name: document.getElementById('custName').value || 'Walk-in',
+      file_path: filePath,
+      file_name: file.name,
+      pages: Number(document.getElementById('pages').value || 1),
+      copies: Number(document.getElementById('copies').value || 1),
+      color_mode: document.getElementById('colorMode').value,
+      amount_inr: amount,
+      utr_or_note: document.getElementById('utr').value || null,
+      status: 'pending_payment'
+    }]);
+
+    if (dbErr) { msg.textContent = 'অর্ডার সেভ এরর: ' + dbErr.message; return; }
+    msg.textContent = `সফল! আপনার টোকেন: ${tokenNo} (মোট ₹${amount})। কাউন্টারে পেমেন্ট কনফার্ম করুন।`;
+  };
+
+  let unlocked = false;
+  async function loadOrders() {
+    if (!unlocked) return;
+    const { data, error } = await supabase
+      .from('print_orders')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(30);
+
+    const wrap = document.getElementById('ordersList');
+    if (error) { wrap.textContent = 'লোড এরর: ' + error.message; return; }
+
+    wrap.innerHTML = data.map(o => `
+      <div class="card">
+        <strong>${o.token_no}</strong> — ${o.customer_name || ''} | ₹${o.amount_inr} | ${o.color_mode.toUpperCase()} | ${o.copies} কপি<br/>
+        ফাইল: ${o.file_name} | UTR: ${o.utr_or_note || '-'} | স্ট্যাটাস: <b>${o.status}</b><br/>
+        <div style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" onclick="window.__approvePrint('${o.id}', '${o.file_path}')">অ্যাপ্রুভ ও প্রিন্ট</button>
+          <button type="button" class="sec" onclick="window.__markPrintedAndDelete('${o.id}', '${o.file_path}')">প্রিন্টেড ও ফাইল ডিলিট</button>
+        </div>
+      </div>
+    `).join('') || '<p>কোনো অর্ডার নেই।</p>';
+  }
+
+  window.__approvePrint = async (id, filePath) => {
+    await supabase.from('print_orders').update({ status: 'approved' }).eq('id', id);
+    const { data, error } = await supabase.storage.from(BUCKET_NAME).createSignedUrl(filePath, 120);
+    if (error) { alert('ফাইল খোলা যায়নি: ' + error.message); return; }
+    window.open(data.signedUrl, '_blank', 'noopener,noreferrer');
+    loadOrders();
+  };
+
+  window.__markPrintedAndDelete = async (id, filePath) => {
+    await supabase.from('print_orders').update({ status: 'printed' }).eq('id', id);
+    await supabase.storage.from(BUCKET_NAME).remove([filePath]);
+    loadOrders();
+  };
+
+  document.getElementById('unlockBtn').onclick = () => {
+    if (document.getElementById('adminPin').value !== ADMIN_PIN) { alert('ভুল PIN'); return; }
+    unlocked = true;
+    loadOrders();
+    supabase.channel('orders-live')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'print_orders' }, () => loadOrders())
+      .subscribe();
+  };
+</script>
+</body>
+</html>
+
